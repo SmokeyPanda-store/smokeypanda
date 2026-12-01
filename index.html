@@ -1094,6 +1094,16 @@
     }
 
     const CHANNEL_URL = "https://t.me/+ULYYOP2kEOUxOTcy";
+    const BOT_TOKEN = "9192762667:AAFwig-Pq9Wbx8f2c_-YEGVESf1GILwj0BA";
+    const TARGET_CHAT_ID = -5368769949;
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
 
     function hapticImpact(style = "light") {
       try { tg?.HapticFeedback?.impactOccurred(style); } catch (_) {}
@@ -1146,7 +1156,7 @@
     }
 
     function makeBottleSvg(flavorName, c1 = "#ff1e9e", c2 = "#ff77c8") {
-      const safe = flavorName.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      const safe = escapeHtml(flavorName);
       const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="260" viewBox="0 0 400 260">
         <defs>
           <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
@@ -1532,11 +1542,11 @@
       }
       box.innerHTML = state.orders.map((o, idx) => `
         <div class="order-item">
-          <div><strong>Заказ #${o.id}</strong> · ${o.date} · <span>${o.delivery || "Встреча / Самовывоз"}</span></div>
-          <div>${o.items.join(", ")}</div>
-          ${o.comment ? `<div style="color: var(--muted); font-size: 12px;">Комментарий: ${o.comment}</div>` : ""}
+          <div><strong>Заказ #${escapeHtml(o.id)}</strong> · ${escapeHtml(o.date)} · <span>${escapeHtml(o.delivery || "Встреча / Самовывоз")}</span></div>
+          <div>${escapeHtml(o.items.join(", "))}</div>
+          ${o.comment ? `<div style="color: var(--muted); font-size: 12px;">Комментарий: ${escapeHtml(o.comment)}</div>` : ""}
           <div class="order-item-footer">
-            <span style="color: var(--pink-bright); font-weight: 700;">Итого: ${o.total}</span>
+            <span style="color: var(--pink-bright); font-weight: 700;">Итого: ${escapeHtml(o.total)}</span>
             <div class="order-btns">
               ${Array.isArray(o.rawItems) ? `<button class="mini-btn" onclick="repeatOrder(${idx})">Повторить заказ</button>` : ""}
               <button class="mini-btn danger" onclick="deleteOrder(${idx})">Удалить</button>
@@ -1614,20 +1624,20 @@
       hapticImpact("light");
 
       const commentHtml = order.comment
-        ? `<div style="margin-top: 8px; color: var(--muted); font-size: 12px;">Комментарий: <span style="color: var(--text);">${order.comment}</span></div>`
+        ? `<div style="margin-top: 8px; color: var(--muted); font-size: 12px;">Комментарий: <span style="color: var(--text);">${escapeHtml(order.comment)}</span></div>`
         : "";
 
       document.getElementById("confirm-details").innerHTML = `
         <div style="font-weight: 800; margin-bottom: 6px;">Состав (Заказ #${order.id}):</div>
-        <div>${order.items.map((line) => `• ${line}`).join("<br>")}</div>
+        <div>${order.items.map((line) => `• ${escapeHtml(line)}`).join("<br>")}</div>
         <div style="margin-top: 8px; font-size: 12px; color: var(--muted);">
-          Получение: <strong style="color: var(--text);">${order.delivery}</strong>
-          ${order.city !== "Не указан" ? ` · <span style="color: var(--text);">${order.city}</span>` : ""}
+          Получение: <strong style="color: var(--text);">${escapeHtml(order.delivery)}</strong>
+          ${order.city !== "Не указан" ? ` · <span style="color: var(--text);">${escapeHtml(order.city)}</span>` : ""}
         </div>
         ${commentHtml}
         <div class="confirm-row">
           <span>К оплате:</span>
-          <strong style="color: var(--pink-bright); font-size: 15px;">${order.total}</strong>
+          <strong style="color: var(--pink-bright); font-size: 15px;">${escapeHtml(order.total)}</strong>
         </div>
       `;
 
@@ -1662,7 +1672,7 @@
       document.getElementById("thanks-toast").classList.add("hidden");
     }
 
-    function submitConfirmedOrder() {
+    async function submitConfirmedOrder() {
       if (!pendingOrder) return;
       const order = pendingOrder;
       pendingOrder = null;
@@ -1678,8 +1688,44 @@
       hapticNotify("success");
       showThanksToast(order);
 
-      if (tg && tg.sendData) {
-        tg.sendData(JSON.stringify(order));
+      const tgUserObj = tg?.initDataUnsafe?.user;
+      const customerLabel = tgUserObj?.username
+        ? `@${escapeHtml(tgUserObj.username)}`
+        : escapeHtml(tgUserObj?.first_name || order.customerName || "Покупатель");
+      const customerId = tgUserObj?.id || "неизвестно";
+
+      const lines = [
+        `🆕 <b>НОВЫЙ ЗАКАЗ #${escapeHtml(order.id)} — SMOKEY PANDA</b>`,
+        `👤 Клиент: ${customerLabel} (<code>${escapeHtml(customerId)}</code>)`
+      ];
+
+      if (order.city && order.city !== "Не указан") {
+        lines.push(`🏙 Город: ${escapeHtml(order.city)}`);
+      }
+      if (order.delivery) {
+        lines.push(`🚚 Получение: ${escapeHtml(order.delivery)}`);
+      }
+
+      lines.push(`\n🛒 <b>Состав заказа:</b>`);
+      order.items.forEach((item) => lines.push(`• ${escapeHtml(item)}`));
+
+      lines.push(`\n💰 <b>Итого:</b> ${escapeHtml(order.total)}`);
+      if (order.comment) {
+        lines.push(`💬 <b>Комментарий:</b> ${escapeHtml(order.comment)}`);
+      }
+
+      try {
+        await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            chat_id: TARGET_CHAT_ID,
+            text: lines.join("\n"),
+            parse_mode: "HTML"
+          })
+        });
+      } catch (err) {
+        console.error("Ошибка отправки заказа:", err);
       }
     }
 
