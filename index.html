@@ -3,19 +3,21 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Smokey Panda — Мини-приложение</title>
+  <title>Smokey Panda — Collection</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
     :root {
       --bg: #07060a;
-      --card: #120f18;
-      --card-2: #1a1424;
-      --border: #331c3a;
+      --surface: #110d17;
+      --surface-2: #181222;
+      --panel-tint: #23132b;
+      --line: rgba(255, 119, 200, 0.24);
+      --line-strong: #ff1e9e;
       --pink: #ff1e9e;
       --pink-bright: #ff77c8;
-      --pink-glow: rgba(255, 30, 158, 0.35);
-      --text: #f9f6fc;
-      --muted: #b29eb8;
+      --pink-glow: rgba(255, 30, 158, 0.34);
+      --text: #f9f5fc;
+      --muted: #b7a2c2;
       --ok: #38d996;
       --danger: #ff5c8a;
     }
@@ -24,13 +26,14 @@
 
     body {
       margin: 0;
-      padding: 16px 16px 175px;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      padding: 14px 14px 180px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
       background:
-        radial-gradient(circle at 18% 0%, rgba(255, 30, 158, 0.2), transparent 44%),
-        radial-gradient(circle at 85% 15%, rgba(255, 30, 158, 0.1), transparent 45%),
+        radial-gradient(circle at 12% 0%, rgba(255, 30, 158, 0.22), transparent 42%),
+        radial-gradient(circle at 88% 12%, rgba(255, 119, 200, 0.12), transparent 45%),
         var(--bg);
       color: var(--text);
+      letter-spacing: 0.01em;
     }
 
     .container {
@@ -38,37 +41,37 @@
       margin: 0 auto;
     }
 
-    .topbar {
+    /* Верхняя editorial-панель в стиле референса */
+    .editorial-nav {
       display: flex;
-      justify-content: space-between;
       align-items: center;
-      gap: 12px;
-      background: linear-gradient(135deg, #1b1223 0%, #0d0a12 100%);
-      border: 1px solid var(--pink);
-      box-shadow: 0 0 22px var(--pink-glow);
-      border-radius: 18px;
-      padding: 12px 16px;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      border: 1px solid var(--line);
+      background: rgba(17, 13, 23, 0.92);
+      backdrop-filter: blur(8px);
       margin-bottom: 12px;
     }
 
-    .brand-left {
+    .nav-brand {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 10px;
     }
 
     .logo-badge {
-      width: 46px;
-      height: 46px;
+      width: 38px;
+      height: 38px;
       border-radius: 50%;
-      border: 2px solid var(--pink);
+      border: 1.5px solid var(--line-strong);
       box-shadow: 0 0 14px var(--pink-glow);
-      background: #09080c;
+      background: #0b0810;
       display: flex;
       align-items: center;
       justify-content: center;
       font-weight: 900;
-      font-size: 15px;
+      font-size: 12px;
       color: #fff;
       overflow: hidden;
       flex-shrink: 0;
@@ -80,41 +83,234 @@
       object-fit: cover;
     }
 
-    .brand-title {
+    .nav-title {
       font-weight: 900;
-      font-size: 18px;
-      letter-spacing: 0.9px;
+      font-size: 15px;
+      letter-spacing: 0.14em;
       text-transform: uppercase;
       color: #fff;
-      text-shadow: 0 0 12px var(--pink-glow);
     }
 
-    .brand-sub {
-      font-size: 12px;
+    .nav-meta {
+      font-size: 11px;
       color: var(--muted);
-      margin-top: 2px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .nav-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .tag-bracket {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--pink-bright);
+      padding: 5px 9px;
+      border: 1px solid var(--line);
+      background: rgba(255, 30, 158, 0.08);
+      cursor: pointer;
     }
 
     .badge-18 {
-      border: 1px solid var(--pink);
+      border: 1px solid var(--line-strong);
+      background: rgba(255, 30, 158, 0.18);
+      color: #fff;
+      padding: 5px 10px;
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 0.08em;
       box-shadow: 0 0 12px var(--pink-glow);
-      background: rgba(255, 30, 158, 0.16);
-      color: var(--pink-bright);
-      padding: 6px 11px;
-      border-radius: 999px;
-      font-size: 12px;
-      font-weight: 800;
       flex-shrink: 0;
     }
 
-    .notice {
-      background: rgba(255, 30, 158, 0.11);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 10px 14px;
-      font-size: 13px;
-      color: #f4e8f8;
+    /* Hero-блок в стиле постерной витрины референса */
+    .hero-poster {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 14px;
+      border: 1px solid var(--line);
+      background: linear-gradient(135deg, #1b1024 0%, #0d0913 65%, #190d22 100%);
+      padding: 16px;
       margin-bottom: 14px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero-poster::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      border: 1px solid rgba(255, 30, 158, 0.14);
+    }
+
+    @media (max-width: 780px) {
+      .hero-poster {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .hero-kicker {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .hero-headline {
+      margin: 0;
+      font-size: clamp(28px, 5vw, 44px);
+      line-height: 0.98;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      text-transform: uppercase;
+      color: #fff;
+      text-shadow: 0 0 24px rgba(255, 30, 158, 0.25);
+    }
+
+    .hero-headline span {
+      color: var(--pink-bright);
+    }
+
+    .hero-desc {
+      margin: 10px 0 14px;
+      font-size: 13px;
+      line-height: 1.45;
+      color: #e6d7ef;
+      max-width: 480px;
+    }
+
+    .hero-specs {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      max-width: 420px;
+      margin-bottom: 14px;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .hero-spec-box {
+      border: 1px solid var(--line);
+      background: rgba(11, 8, 16, 0.72);
+      padding: 8px 10px;
+    }
+
+    .hero-spec-label {
+      color: var(--muted);
+      font-size: 10px;
+      margin-bottom: 2px;
+    }
+
+    .hero-spec-val {
+      color: #fff;
+      font-weight: 800;
+    }
+
+    .hero-cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .hero-btn {
+      background: var(--pink);
+      color: #fff;
+      border: 1px solid var(--pink);
+      box-shadow: 0 0 16px var(--pink-glow);
+      padding: 10px 16px;
+      font-size: 12px;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      cursor: pointer;
+    }
+
+    .hero-btn-ghost {
+      background: transparent;
+      color: var(--pink-bright);
+      border: 1px solid var(--line);
+      padding: 10px 14px;
+      font-size: 12px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      cursor: pointer;
+    }
+
+    .hero-side-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .hero-preview-card {
+      border: 1px solid var(--line);
+      background: rgba(255, 119, 200, 0.07);
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .hero-preview-card img {
+      width: 100%;
+      height: 112px;
+      object-fit: cover;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      margin-bottom: 6px;
+    }
+
+    .hero-preview-title {
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: #fff;
+      line-height: 1.25;
+    }
+
+    .hero-preview-sub {
+      font-size: 10px;
+      color: var(--pink-bright);
+      margin-top: 3px;
+      font-weight: 700;
+    }
+
+    /* Заголовок секции каталога в стиле NEW COLLECTION + FILTERS */
+    .section-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      border-bottom: 1px solid var(--line);
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+    }
+
+    .section-title {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #fff;
+    }
+
+    .section-meta {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
     }
 
     .controls-row {
@@ -128,26 +324,27 @@
 
     .tabs {
       display: flex;
-      gap: 8px;
+      gap: 6px;
       flex: 1;
       min-width: 260px;
     }
 
     .tab-btn {
       flex: 1;
-      background: var(--card);
+      background: var(--surface);
       color: var(--muted);
-      border: 1px solid var(--border);
-      border-radius: 12px;
+      border: 1px solid var(--line);
       padding: 10px 12px;
-      font-size: 13px;
-      font-weight: 700;
+      font-size: 12px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
       cursor: pointer;
       transition: 0.15s ease;
     }
 
     .tab-btn.active {
-      background: linear-gradient(135deg, var(--pink) 0%, #c8127a 100%);
+      background: var(--pink);
       color: #fff;
       border-color: var(--pink);
       box-shadow: 0 0 14px var(--pink-glow);
@@ -162,9 +359,8 @@
     .search-box input {
       width: 100%;
       padding: 10px 34px 10px 12px;
-      border-radius: 12px;
-      border: 1px solid var(--border);
-      background: var(--card);
+      border: 1px solid var(--line);
+      background: var(--surface);
       color: var(--text);
       font-size: 13px;
     }
@@ -200,17 +396,18 @@
     .filter-chips {
       display: flex;
       flex-wrap: wrap;
-      gap: 8px;
+      gap: 6px;
     }
 
     .chip-btn {
-      background: var(--card);
+      background: var(--surface);
       color: var(--muted);
-      border: 1px solid var(--border);
-      border-radius: 999px;
-      padding: 6px 12px;
-      font-size: 12px;
-      font-weight: 700;
+      border: 1px solid var(--line);
+      padding: 6px 11px;
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
       cursor: pointer;
       transition: 0.15s ease;
     }
@@ -219,27 +416,26 @@
       background: rgba(255, 30, 158, 0.22);
       color: #fff;
       border-color: var(--pink);
-      box-shadow: 0 0 10px rgba(255, 30, 158, 0.25);
     }
 
     .info-channel-btn {
-      background: linear-gradient(135deg, rgba(255, 30, 158, 0.18), rgba(255, 119, 200, 0.08));
+      background: rgba(255, 30, 158, 0.14);
       color: #fff;
-      border: 1px solid var(--pink);
-      border-radius: 999px;
-      padding: 7px 14px;
-      font-size: 12px;
+      border: 1px solid var(--line-strong);
+      padding: 7px 13px;
+      font-size: 11px;
       font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
       cursor: pointer;
-      box-shadow: 0 0 12px rgba(255, 30, 158, 0.2);
       transition: 0.15s ease;
     }
 
     .info-channel-btn:hover {
       background: var(--pink);
-      color: #fff;
     }
 
+    /* Сетка карточек в стиле lookbook-карточек референса */
     .grid {
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -260,10 +456,9 @@
     }
 
     .card {
-      background: linear-gradient(180deg, #16111f 0%, #0f0c15 100%);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 10px;
+      background: linear-gradient(180deg, #171022 0%, #0d0914 100%);
+      border: 1px solid var(--line);
+      padding: 9px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
@@ -273,20 +468,19 @@
     .card:hover {
       transform: translateY(-2px);
       border-color: var(--pink);
-      box-shadow: 0 6px 20px rgba(255, 30, 158, 0.2);
+      box-shadow: 0 8px 22px rgba(255, 30, 158, 0.22);
     }
 
     .card.out-of-stock {
-      opacity: 0.62;
+      opacity: 0.58;
     }
 
     .img-box {
       position: relative;
-      background: radial-gradient(circle at center, #2c132d 0%, #140f1d 100%);
-      border: 1px solid #381c3b;
-      border-radius: 12px;
+      background: linear-gradient(160deg, #2b1436 0%, #140e1f 100%);
+      border: 1px solid rgba(255, 119, 200, 0.22);
       overflow: hidden;
-      height: 138px;
+      height: 146px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -304,20 +498,17 @@
       top: 8px;
       left: 8px;
       background: var(--pink);
-      box-shadow: 0 0 10px var(--pink-glow);
       color: #fff;
       font-size: 9px;
-      font-weight: 800;
+      font-weight: 900;
       padding: 3px 7px;
-      border-radius: 999px;
-      letter-spacing: 0.5px;
+      letter-spacing: 0.08em;
       text-transform: uppercase;
       z-index: 2;
     }
 
     .tag.sold {
-      background: #3a3142;
-      box-shadow: none;
+      background: #352b40;
       color: #d6cadd;
     }
 
@@ -325,32 +516,31 @@
       background: #c2185b;
     }
 
-    .meta {
-      font-size: 11px;
-      color: var(--pink-bright);
-      background: rgba(255, 30, 158, 0.13);
-      border: 1px solid rgba(255, 30, 158, 0.32);
-      border-radius: 7px;
-      padding: 3px 7px;
-      display: inline-block;
-      margin-bottom: 6px;
-    }
-
     .brand-label {
-      font-size: 11px;
+      font-size: 10px;
       font-weight: 800;
-      letter-spacing: 0.6px;
+      letter-spacing: 0.1em;
       color: var(--muted);
       text-transform: uppercase;
     }
 
     .flavor {
-      font-size: 14px;
+      font-size: 13px;
       font-weight: 800;
       line-height: 1.25;
       color: #fff;
-      margin: 2px 0 10px;
-      min-height: 35px;
+      text-transform: uppercase;
+      margin: 3px 0 6px;
+      min-height: 34px;
+    }
+
+    .meta {
+      font-size: 10px;
+      color: var(--pink-bright);
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+      display: block;
     }
 
     .card-footer {
@@ -358,24 +548,25 @@
       align-items: center;
       justify-content: space-between;
       gap: 6px;
-      padding-top: 6px;
-      border-top: 1px solid rgba(255, 255, 255, 0.06);
+      padding-top: 8px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
     }
 
     .price {
       font-weight: 900;
       font-size: 14px;
-      color: var(--pink-bright);
+      color: #fff;
     }
 
     .add-btn {
       background: rgba(255, 30, 158, 0.16);
       color: var(--pink-bright);
-      border: 1px solid var(--pink);
-      border-radius: 10px;
+      border: 1px solid var(--line-strong);
       padding: 6px 10px;
-      font-size: 12px;
-      font-weight: 700;
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
       cursor: pointer;
       transition: 0.15s ease;
     }
@@ -388,7 +579,7 @@
     .add-btn:disabled {
       opacity: 0.45;
       cursor: not-allowed;
-      border-color: var(--border);
+      border-color: var(--line);
       color: var(--muted);
       background: transparent;
     }
@@ -397,9 +588,8 @@
       display: flex;
       align-items: center;
       gap: 6px;
-      background: rgba(255, 30, 158, 0.18);
+      background: rgba(255, 30, 158, 0.2);
       border: 1px solid var(--pink);
-      border-radius: 10px;
       padding: 3px 6px;
     }
 
@@ -426,9 +616,8 @@
     }
 
     .panel {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 16px;
+      background: var(--surface);
+      border: 1px solid var(--line);
       padding: 18px;
       margin-bottom: 12px;
     }
@@ -460,7 +649,10 @@
 
     label {
       display: block;
-      font-size: 12px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
       color: var(--muted);
       margin: 10px 0 5px;
     }
@@ -469,9 +661,8 @@
     select {
       width: 100%;
       padding: 10px 12px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: var(--card-2);
+      border: 1px solid var(--line);
+      background: var(--surface-2);
       color: var(--text);
       font-size: 14px;
     }
@@ -490,7 +681,7 @@
     select:focus {
       outline: none;
       border-color: var(--pink);
-      box-shadow: 0 0 0 3px rgba(255, 30, 158, 0.14);
+      box-shadow: 0 0 0 2px rgba(255, 30, 158, 0.2);
     }
 
     .input-with-clear {
@@ -526,13 +717,14 @@
       width: 100%;
       margin-top: 14px;
       padding: 12px;
-      border: none;
-      border-radius: 12px;
-      background: linear-gradient(135deg, var(--pink) 0%, #b50e6e 100%);
+      border: 1px solid var(--pink);
+      background: var(--pink);
       box-shadow: 0 0 14px var(--pink-glow);
       color: #fff;
-      font-size: 14px;
-      font-weight: 800;
+      font-size: 13px;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
       cursor: pointer;
     }
 
@@ -543,38 +735,39 @@
       width: 100%;
       margin-top: 10px;
       padding: 11px;
-      border-radius: 12px;
       background: rgba(255, 30, 158, 0.16);
       border: 1px solid var(--pink);
       color: #fff;
-      font-size: 13px;
+      font-size: 12px;
       font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
       cursor: pointer;
     }
 
     .secondary-btn {
       width: 100%;
       padding: 11px;
-      border-radius: 12px;
-      border: 1px solid var(--border);
-      background: var(--card-2);
+      border: 1px solid var(--line);
+      background: var(--surface-2);
       color: var(--text);
-      font-size: 13px;
-      font-weight: 700;
+      font-size: 12px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
       cursor: pointer;
     }
 
     .cart-drawer {
       position: fixed;
-      left: 16px;
-      right: 16px;
+      left: 14px;
+      right: 14px;
       bottom: 118px;
-      max-width: 1148px;
+      max-width: 1152px;
       margin: 0 auto;
-      background: #140f1b;
+      background: #140e1d;
       border: 1px solid var(--pink);
       box-shadow: 0 12px 30px rgba(0, 0, 0, 0.85), 0 0 18px var(--pink-glow);
-      border-radius: 16px;
       padding: 14px 16px;
       z-index: 25;
       max-height: 60vh;
@@ -586,6 +779,8 @@
       justify-content: space-between;
       align-items: center;
       margin-bottom: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
     }
 
     .cart-line {
@@ -594,7 +789,7 @@
       align-items: center;
       gap: 8px;
       padding: 7px 0;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
       font-size: 13px;
     }
 
@@ -603,8 +798,7 @@
     .mini-btn {
       background: rgba(255, 30, 158, 0.14);
       color: var(--pink-bright);
-      border: 1px solid rgba(255, 30, 158, 0.4);
-      border-radius: 8px;
+      border: 1px solid rgba(255, 119, 200, 0.4);
       padding: 5px 9px;
       font-size: 11px;
       font-weight: 700;
@@ -625,10 +819,9 @@
     }
 
     .quick-tag-btn {
-      background: var(--card-2);
+      background: var(--surface-2);
       color: var(--muted);
-      border: 1px solid var(--border);
-      border-radius: 999px;
+      border: 1px solid var(--line);
       padding: 4px 10px;
       font-size: 11px;
       cursor: pointer;
@@ -641,15 +834,14 @@
 
     .cart-bar {
       position: fixed;
-      left: 16px;
-      right: 16px;
+      left: 14px;
+      right: 14px;
       bottom: 14px;
-      max-width: 1148px;
+      max-width: 1152px;
       margin: 0 auto;
-      background: #15101c;
+      background: #140f1c;
       border: 1px solid var(--pink);
-      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.78), 0 0 18px var(--pink-glow);
-      border-radius: 16px;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.8), 0 0 18px var(--pink-glow);
       padding: 10px 14px;
       display: flex;
       flex-direction: column;
@@ -664,13 +856,14 @@
 
     .delivery-pill {
       flex: 1;
-      background: var(--card-2);
+      background: var(--surface-2);
       color: var(--muted);
-      border: 1px solid var(--border);
-      border-radius: 9px;
+      border: 1px solid var(--line);
       padding: 6px 8px;
-      font-size: 12px;
-      font-weight: 700;
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
       cursor: pointer;
       text-align: center;
     }
@@ -695,7 +888,9 @@
     }
 
     .cart-sub {
-      font-size: 12px;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
       color: var(--muted);
     }
 
@@ -708,22 +903,24 @@
     .toggle-cart-btn {
       background: rgba(255, 30, 158, 0.14);
       color: #fff;
-      border: 1px solid rgba(255, 30, 158, 0.5);
-      border-radius: 12px;
+      border: 1px solid var(--line);
       padding: 9px 12px;
-      font-weight: 700;
-      font-size: 13px;
+      font-weight: 800;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
       cursor: pointer;
     }
 
     .checkout-btn {
-      background: linear-gradient(135deg, var(--pink) 0%, #c8127a 100%);
+      background: var(--pink);
       color: #fff;
-      border: none;
-      border-radius: 12px;
+      border: 1px solid var(--pink);
       padding: 9px 16px;
-      font-weight: 800;
-      font-size: 14px;
+      font-weight: 900;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
       cursor: pointer;
       box-shadow: 0 0 12px var(--pink-glow);
     }
@@ -736,7 +933,7 @@
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(5, 4, 8, 0.78);
+      background: rgba(5, 4, 8, 0.8);
       backdrop-filter: blur(4px);
       display: flex;
       align-items: center;
@@ -748,10 +945,9 @@
     .modal-card {
       width: 100%;
       max-width: 460px;
-      background: linear-gradient(180deg, #1b1426 0%, #110d18 100%);
+      background: linear-gradient(180deg, #1b1327 0%, #100c17 100%);
       border: 1px solid var(--pink);
       box-shadow: 0 16px 40px rgba(0, 0, 0, 0.85), 0 0 24px var(--pink-glow);
-      border-radius: 18px;
       padding: 18px;
       max-height: 85vh;
       overflow-y: auto;
@@ -759,15 +955,16 @@
 
     .modal-title {
       margin: 0 0 10px;
-      font-size: 17px;
+      font-size: 16px;
       font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
       color: #fff;
     }
 
     .confirm-box {
-      background: var(--card-2);
-      border: 1px solid var(--border);
-      border-radius: 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--line);
       padding: 12px;
       font-size: 13px;
       line-height: 1.45;
@@ -814,10 +1011,9 @@
       top: 20px;
       max-width: 460px;
       margin: 0 auto;
-      background: linear-gradient(135deg, #24132d 0%, #140d1b 100%);
+      background: linear-gradient(135deg, #24122f 0%, #130c1a 100%);
       border: 1px solid var(--pink);
       box-shadow: 0 14px 36px rgba(0, 0, 0, 0.85), 0 0 24px var(--pink-glow);
-      border-radius: 18px;
       padding: 16px 18px;
       z-index: 50;
       animation: popIn 0.2s ease-out;
@@ -840,15 +1036,17 @@
       background: rgba(255, 30, 158, 0.22);
       border: 1px solid var(--pink);
       color: var(--pink-bright);
-      font-size: 11px;
-      font-weight: 800;
+      font-size: 10px;
+      font-weight: 900;
+      letter-spacing: 0.08em;
       padding: 3px 9px;
-      border-radius: 999px;
+      text-transform: uppercase;
     }
 
     .thanks-title {
-      font-size: 16px;
+      font-size: 15px;
       font-weight: 900;
+      text-transform: uppercase;
       color: #fff;
       margin-bottom: 4px;
     }
@@ -857,13 +1055,13 @@
       font-size: 13px;
       color: #ebdcf2;
       line-height: 1.4;
-      margin-bottom: 10px;
+      margin-bottom: 4px;
     }
 
     .hidden { display: none !important; }
 
     .order-item {
-      border-bottom: 1px solid var(--border);
+      border-bottom: 1px solid var(--line);
       padding: 12px 0;
       font-size: 13px;
       display: flex;
@@ -890,19 +1088,49 @@
 </head>
 <body>
   <div class="container">
-    <div class="topbar">
-      <div class="brand-left">
+    <header class="editorial-nav">
+      <div class="nav-brand">
         <div class="logo-badge" id="brand-logo">SP</div>
         <div>
-          <div class="brand-title">SMOKEY PANDA</div>
-          <div class="brand-sub" id="city-label">Витрина · Город не указан</div>
+          <div class="nav-title">SMOKEY PANDA</div>
+          <div class="nav-meta" id="city-label">DROP 01 · ГОРОД НЕ УКАЗАН</div>
         </div>
       </div>
-      <div class="badge-18">18+</div>
-    </div>
+      <div class="nav-right">
+        <button type="button" class="tag-bracket" onclick="openChannelModal()">[ КАНАЛ ]</button>
+        <div class="badge-18">18+</div>
+      </div>
+    </header>
 
-    <div class="notice" id="welcome-box">
-      Добро пожаловать в Smokey Panda! Выбирайте вкусы, собирайте корзину и оформляйте заказ — статус придёт в Telegram.
+    <section class="hero-poster" id="hero-section">
+      <div>
+        <div class="hero-kicker">[ SERIES: ELFLIQ 01 · SMOKEY PANDA ARCHIVE ]</div>
+        <h1 class="hero-headline">COLLECTION<br /><span>PANDA 01™</span></h1>
+        <p class="hero-desc" id="welcome-box">
+          Добро пожаловать в Smokey Panda. Собирайте заказ в пару кликов — после подтверждения заказ уходит в обработку, а история сохраняется в «Моих заказах».
+        </p>
+        <div class="hero-specs">
+          <div class="hero-spec-box">
+            <div class="hero-spec-label">ФОРМАТ</div>
+            <div class="hero-spec-val">50 MG · 30 ML</div>
+          </div>
+          <div class="hero-spec-box">
+            <div class="hero-spec-label">ДОСТУП</div>
+            <div class="hero-spec-val">STRICTLY 18+</div>
+          </div>
+        </div>
+        <div class="hero-cta-row">
+          <button type="button" class="hero-btn" onclick="scrollToCatalog()">Смотреть дроп</button>
+          <button type="button" class="hero-btn-ghost" onclick="switchTab('profile')">Настроить профиль</button>
+        </div>
+      </div>
+
+      <div class="hero-side-grid" id="hero-featured-cards"></div>
+    </section>
+
+    <div class="section-bar" id="catalog-section-bar">
+      <h2 class="section-title">NEW COLLECTION</h2>
+      <div class="section-meta">[ SMOKEY PANDA · 17 POSITIONS ]</div>
     </div>
 
     <div class="controls-row">
@@ -933,7 +1161,7 @@
 
     <div id="view-orders" class="panel hidden">
       <div class="panel-head">
-        <h3 style="margin: 0;">Мои заказы</h3>
+        <h3 style="margin: 0; text-transform: uppercase;">Мои заказы</h3>
         <button type="button" class="mini-btn danger hidden" id="clear-orders-btn" onclick="clearAllOrders()">
           Очистить историю
         </button>
@@ -942,7 +1170,7 @@
     </div>
 
     <div id="view-profile" class="panel profile-panel hidden">
-      <h3 style="margin-top: 0;">Профиль и получение заказа</h3>
+      <h3 style="margin-top: 0; text-transform: uppercase;">Профиль и получение заказа</h3>
 
       <div class="profile-grid">
         <div>
@@ -977,7 +1205,7 @@
 
       <div class="checkbox-row">
         <input type="checkbox" id="chk-age" />
-        <label for="chk-age" style="margin: 0;">Подтверждаю, что мне исполнилось 18 лет (18+)</label>
+        <label for="chk-age" style="margin: 0; text-transform: none; letter-spacing: 0;">Подтверждаю, что мне исполнилось 18 лет (18+)</label>
       </div>
 
       <div class="save-status" id="profile-save-status"></div>
@@ -1084,8 +1312,6 @@
     const CHANNEL_URL = "https://t.me/+ULYYOP2kEOUxOTcy";
     const BOT_TOKEN = "9192762667:AAFwig-Pq9Wbx8f2c_-YEGVESf1GILwj0BA";
     const TARGET_CHAT_ID = -5368769949;
-
-    // Укажите путь или ссылку на логотип бренда, например: "./logo.png"
     const BRAND_LOGO_URL = "./logo.png";
 
     function escapeHtml(str) {
@@ -1145,13 +1371,19 @@
       document.getElementById("channel-modal").classList.add("hidden");
     }
 
+    function scrollToCatalog() {
+      hapticSelect();
+      switchTab("catalog");
+      document.getElementById("catalog-section-bar")?.scrollIntoView({ behavior: "smooth" });
+    }
+
     function makeBottleSvg(flavorName, c1 = "#ff1e9e", c2 = "#ff77c8") {
       const safe = escapeHtml(flavorName);
       const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="260" viewBox="0 0 400 260">
         <defs>
           <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stop-color="${c1}" stop-opacity="0.32"/>
-            <stop offset="100%" stop-color="#120d1a" stop-opacity="0.95"/>
+            <stop offset="0%" stop-color="${c1}" stop-opacity="0.34"/>
+            <stop offset="100%" stop-color="#0f0a17" stop-opacity="0.96"/>
           </linearGradient>
           <linearGradient id="cap" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stop-color="${c2}"/>
@@ -1159,15 +1391,15 @@
           </linearGradient>
         </defs>
         <rect width="400" height="260" fill="url(#g)"/>
-        <circle cx="200" cy="128" r="88" fill="none" stroke="${c1}" stroke-width="2.5" opacity="0.55"/>
-        <rect x="188" y="34" width="24" height="24" rx="5" fill="#261c33" stroke="${c2}" stroke-width="1.5"/>
-        <rect x="176" y="56" width="48" height="22" rx="6" fill="url(#cap)"/>
-        <rect x="166" y="78" width="68" height="128" rx="14" fill="#171122" stroke="${c1}" stroke-width="2.5"/>
-        <rect x="173" y="96" width="54" height="92" rx="8" fill="${c1}" fill-opacity="0.16"/>
-        <text x="200" y="132" text-anchor="middle" fill="#ffffff" font-family="Arial, sans-serif" font-size="11" font-weight="900" letter-spacing="1">SMOKEY</text>
-        <text x="200" y="146" text-anchor="middle" fill="${c2}" font-family="Arial, sans-serif" font-size="11" font-weight="900" letter-spacing="1">PANDA</text>
+        <rect x="20" y="20" width="360" height="220" fill="none" stroke="${c2}" stroke-width="1" opacity="0.28"/>
+        <rect x="188" y="34" width="24" height="24" rx="4" fill="#241932" stroke="${c2}" stroke-width="1.5"/>
+        <rect x="176" y="56" width="48" height="22" rx="5" fill="url(#cap)"/>
+        <rect x="166" y="78" width="68" height="128" rx="12" fill="#150f20" stroke="${c1}" stroke-width="2.2"/>
+        <rect x="173" y="96" width="54" height="92" rx="6" fill="${c1}" fill-opacity="0.18"/>
+        <text x="200" y="132" text-anchor="middle" fill="#ffffff" font-family="Arial, sans-serif" font-size="11" font-weight="900" letter-spacing="1.2">SMOKEY</text>
+        <text x="200" y="146" text-anchor="middle" fill="${c2}" font-family="Arial, sans-serif" font-size="11" font-weight="900" letter-spacing="1.2">PANDA</text>
         <text x="200" y="168" text-anchor="middle" fill="#e6d8ee" font-family="Arial, sans-serif" font-size="9" font-weight="700">30 ML</text>
-        <text x="200" y="236" text-anchor="middle" fill="#ffffff" font-family="Arial, sans-serif" font-size="13" font-weight="700">${safe}</text>
+        <text x="200" y="232" text-anchor="middle" fill="#ffffff" font-family="Arial, sans-serif" font-size="12" font-weight="800">${safe}</text>
       </svg>`;
       return "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(svg);
     }
@@ -1218,6 +1450,22 @@
       }
     }
 
+    function renderHeroFeatured() {
+      const box = document.getElementById("hero-featured-cards");
+      if (!box) return;
+      const featuredIds = [1, 8];
+      const items = featuredIds.map((id) => PRODUCTS.find((p) => p.id === id)).filter(Boolean);
+      box.innerHTML = items.map((p) => `
+        <div class="hero-preview-card" onclick="changeQty(${p.id}, 1)" style="cursor: pointer;">
+          <img src="${p.img}" alt="${escapeHtml(p.flavor)}" />
+          <div>
+            <div class="hero-preview-title">${escapeHtml(p.flavor)}</div>
+            <div class="hero-preview-sub">${formatEur(p.price)} · + В КОРЗИНУ</div>
+          </div>
+        </div>
+      `).join("");
+    }
+
     function updateDeliveryHint(delivery) {
       const hintEl = document.getElementById("delivery-hint");
       if (!hintEl) return;
@@ -1240,12 +1488,12 @@
 
       updateDeliveryHint(delivery);
 
-      const cityPart = state.profile.city ? state.profile.city : "Город не указан";
-      document.getElementById("city-label").innerText = `Витрина · ${cityPart} · ${delivery}`;
+      const cityPart = state.profile.city ? state.profile.city.toUpperCase() : "ГОРОД НЕ УКАЗАН";
+      document.getElementById("city-label").innerText = `DROP 01 · ${cityPart}`;
 
-      const namePart = state.profile.name ? `${state.profile.name}, добро пожаловать в Smokey Panda!` : "Добро пожаловать в Smokey Panda!";
+      const namePart = state.profile.name ? `${state.profile.name}, добро пожаловать в Smokey Panda.` : "Добро пожаловать в Smokey Panda.";
       document.getElementById("welcome-box").innerText =
-        `${namePart} Выбирайте вкусы, собирайте корзину и оформляйте заказ — статус придёт в Telegram.`;
+        `${namePart} Собирайте заказ в витрине — после подтверждения заказ уходит в обработку, а история сохраняется в «Моих заказах».`;
     }
 
     function onProfileDeliveryChange() {
@@ -1356,7 +1604,7 @@
 
         let actionHtml = "";
         if (!inStock) {
-          actionHtml = `<button class="add-btn" disabled>Закончился</button>`;
+          actionHtml = `<button class="add-btn" disabled>Sold out</button>`;
         } else if (qty > 0) {
           const maxReached = qty >= p.stock ? "disabled" : "";
           actionHtml = `
@@ -1367,7 +1615,7 @@
             </div>
           `;
         } else {
-          actionHtml = `<button class="add-btn" onclick="changeQty(${p.id}, 1)">+ Купить</button>`;
+          actionHtml = `<button class="add-btn" onclick="changeQty(${p.id}, 1)">+ В корзину</button>`;
         }
 
         return `
@@ -1375,11 +1623,11 @@
             <div>
               <div class="img-box">
                 ${badgeHtml}
-                <img src="${p.img}" alt="${p.flavor}" />
+                <img src="${p.img}" alt="${escapeHtml(p.flavor)}" />
               </div>
-              <span class="meta">${p.meta}</span>
-              <div class="brand-label">${p.brand}</div>
-              <div class="flavor">${p.flavor}</div>
+              <div class="brand-label">${escapeHtml(p.brand)}</div>
+              <div class="flavor">${escapeHtml(p.flavor)}</div>
+              <span class="meta">${escapeHtml(p.meta)}</span>
             </div>
             <div class="card-footer">
               <span class="price">${formatEur(p.price)}</span>
@@ -1447,7 +1695,7 @@
           lines.push(`
             <div class="cart-line">
               <div>
-                <strong>${prod.flavor}</strong>
+                <strong>${escapeHtml(prod.flavor)}</strong>
                 <div style="color: var(--muted); font-size: 11px;">${formatEur(prod.price)} за шт.</div>
               </div>
               <div class="qty-control">
@@ -1556,6 +1804,8 @@
       const isCatalog = tab === "catalog";
       document.getElementById("search-wrapper").classList.toggle("hidden", !isCatalog);
       document.getElementById("catalog-subbar").classList.toggle("hidden", !isCatalog);
+      document.getElementById("hero-section").classList.toggle("hidden", !isCatalog);
+      document.getElementById("catalog-section-bar").classList.toggle("hidden", !isCatalog);
       if (tab === "orders") renderOrders();
     }
 
@@ -1750,6 +2000,7 @@
 
     initChannelLink();
     applyBrandLogo();
+    renderHeroFeatured();
     applyProfileUI();
     renderCatalog();
     renderCart();
