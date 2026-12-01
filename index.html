@@ -564,7 +564,6 @@
       cursor: pointer;
     }
 
-    /* Просмотр корзины перед оформлением */
     .cart-drawer {
       position: fixed;
       left: 16px;
@@ -640,7 +639,6 @@
       color: #fff;
     }
 
-    /* Нижняя панель корзины */
     .cart-bar {
       position: fixed;
       left: 16px;
@@ -735,7 +733,6 @@
       box-shadow: none;
     }
 
-    /* Модальные окна */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -810,7 +807,6 @@
       flex: 1;
     }
 
-    /* Плашка благодарности после отправки */
     .thanks-toast {
       position: fixed;
       left: 16px;
@@ -933,10 +929,8 @@
       </button>
     </div>
 
-    <!-- Витрина -->
     <div id="view-catalog" class="grid"></div>
 
-    <!-- Мои заказы -->
     <div id="view-orders" class="panel hidden">
       <div class="panel-head">
         <h3 style="margin: 0;">Мои заказы</h3>
@@ -947,7 +941,6 @@
       <div id="orders-list">Пока заказов нет.</div>
     </div>
 
-    <!-- Профиль, получение и комментарий -->
     <div id="view-profile" class="panel profile-panel hidden">
       <h3 style="margin-top: 0;">Профиль и получение заказа</h3>
 
@@ -992,7 +985,6 @@
     </div>
   </div>
 
-  <!-- Просмотр состава корзины перед отправкой -->
   <div id="cart-drawer" class="cart-drawer hidden">
     <div class="cart-drawer-header">
       <strong>Состав корзины</strong>
@@ -1015,7 +1007,6 @@
     </div>
   </div>
 
-  <!-- Нижняя панель корзины -->
   <div class="cart-bar">
     <div class="delivery-pills">
       <button type="button" class="delivery-pill active" id="pill-pickup" onclick="setDeliveryMethod('Встреча / Самовывоз')">
@@ -1038,7 +1029,6 @@
     </div>
   </div>
 
-  <!-- Модальное окно информации о Telegram-канале -->
   <div id="channel-modal" class="modal-backdrop hidden" onclick="closeChannelModal(event)">
     <div class="modal-card" onclick="event.stopPropagation()">
       <h3 class="modal-title">SMOKEY PANDA · Информация</h3>
@@ -1060,7 +1050,6 @@
     </div>
   </div>
 
-  <!-- Модальное окно подтверждения заказа -->
   <div id="confirm-modal" class="modal-backdrop hidden" onclick="closeConfirmModal(event)">
     <div class="modal-card" onclick="event.stopPropagation()">
       <h3 class="modal-title">Подтверждение заказа</h3>
@@ -1072,7 +1061,6 @@
     </div>
   </div>
 
-  <!-- Всплывающая плашка благодарности за заказ -->
   <div id="thanks-toast" class="thanks-toast hidden">
     <div class="thanks-header">
       <span class="thanks-badge" id="thanks-order-id">ЗАКАЗ #0000</span>
@@ -1096,6 +1084,9 @@
     const CHANNEL_URL = "https://t.me/+ULYYOP2kEOUxOTcy";
     const BOT_TOKEN = "9192762667:AAFwig-Pq9Wbx8f2c_-YEGVESf1GILwj0BA";
     const TARGET_CHAT_ID = -5368769949;
+
+    // Укажите путь или ссылку на логотип бренда, например: "./logo.png"
+    const BRAND_LOGO_URL = "./logo.png";
 
     function escapeHtml(str) {
       return String(str ?? "")
@@ -1125,7 +1116,6 @@
       }
     }
 
-    const BRAND_LOGO_URL = "";
     let activeCategory = "all";
     let pendingOrder = null;
     let thanksTimer = null;
@@ -1221,7 +1211,8 @@
     function applyBrandLogo() {
       const logoEl = document.getElementById("brand-logo");
       if (BRAND_LOGO_URL) {
-        logoEl.innerHTML = `<img src="${BRAND_LOGO_URL}" alt="Smokey Panda" />`;
+        const safeUrl = escapeHtml(BRAND_LOGO_URL);
+        logoEl.innerHTML = `<img src="${safeUrl}" alt="Smokey Panda" onerror="this.remove(); document.getElementById('brand-logo').innerText='SP';" />`;
       } else {
         logoEl.innerText = "SP";
       }
@@ -1689,29 +1680,35 @@
       showThanksToast(order);
 
       const tgUserObj = tg?.initDataUnsafe?.user;
-      const customerLabel = tgUserObj?.username
-        ? `@${escapeHtml(tgUserObj.username)}`
-        : escapeHtml(tgUserObj?.first_name || order.customerName || "Покупатель");
-      const customerId = tgUserObj?.id || "неизвестно";
+      const customerNameClean = order.customerName && order.customerName !== "Не указано"
+        ? order.customerName
+        : (tgUserObj?.first_name || "Не указано");
+      const customerNickClean = tgUserObj?.username
+        ? `@${tgUserObj.username}`
+        : (order.tgUser && order.tgUser !== "нет username" ? `@${order.tgUser.replace(/^@/, "")}` : "не указан");
 
-      const lines = [
-        `🆕 <b>НОВЫЙ ЗАКАЗ #${escapeHtml(order.id)} — SMOKEY PANDA</b>`,
-        `👤 Клиент: ${customerLabel} (<code>${escapeHtml(customerId)}</code>)`
+      const groupLines = [
+        `🧾 <b>НОВЫЙ ЗАКАЗ</b> 🧾`,
+        ``,
+        `🧑🏼‍🦱 <b>Имя:</b> ${escapeHtml(customerNameClean)}`,
+        `✍️ <b>Ник:</b> ${escapeHtml(customerNickClean)}`,
+        `🏙 <b>Город:</b> ${escapeHtml(order.city && order.city !== "Не указан" ? order.city : "Не указан")}`,
+        ``,
+        `✅ <b>Вкусы:</b>`
       ];
 
-      if (order.city && order.city !== "Не указан") {
-        lines.push(`🏙 Город: ${escapeHtml(order.city)}`);
-      }
+      order.items.forEach((item) => {
+        const cleanFlavor = item.replace(/^ELFLIQ\s+/i, "");
+        groupLines.push(`  • ${escapeHtml(cleanFlavor)}`);
+      });
+
+      groupLines.push(``);
+      groupLines.push(`💰 <b>Сумма:</b> ${escapeHtml(order.total)}`);
       if (order.delivery) {
-        lines.push(`🚚 Получение: ${escapeHtml(order.delivery)}`);
+        groupLines.push(`🚚 <b>Получение:</b> ${escapeHtml(order.delivery)}`);
       }
-
-      lines.push(`\n🛒 <b>Состав заказа:</b>`);
-      order.items.forEach((item) => lines.push(`• ${escapeHtml(item)}`));
-
-      lines.push(`\n💰 <b>Итого:</b> ${escapeHtml(order.total)}`);
       if (order.comment) {
-        lines.push(`💬 <b>Комментарий:</b> ${escapeHtml(order.comment)}`);
+        groupLines.push(`💬 <b>Комментарий:</b> ${escapeHtml(order.comment)}`);
       }
 
       try {
@@ -1720,10 +1717,28 @@
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             chat_id: TARGET_CHAT_ID,
-            text: lines.join("\n"),
+            text: groupLines.join("\n"),
             parse_mode: "HTML"
           })
         });
+
+        if (tgUserObj?.id) {
+          const clientMsg = [
+            `✅ <b>Заказ #${escapeHtml(order.id)} принят!</b>`,
+            ``,
+            `Вы можете посмотреть детали заказа в разделе <b>«Мои заказы»</b> в приложении.`
+          ].join("\n");
+
+          await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              chat_id: tgUserObj.id,
+              text: clientMsg,
+              parse_mode: "HTML"
+            })
+          });
+        }
       } catch (err) {
         console.error("Ошибка отправки заказа:", err);
       }
