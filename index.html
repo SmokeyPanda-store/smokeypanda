@@ -349,8 +349,11 @@
     .cart-sum { font-weight: 900; font-size: 16px; color: var(--pink-bright); }
     .cart-qty-pill { font-size: 12px; font-weight: 800; color: #fff; background: rgba(255, 30, 158, 0.16); border: 1px solid rgba(255, 119, 200, 0.35); padding: 2px 7px; }
     .cart-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
-    .toggle-cart-btn { background: rgba(255, 30, 158, 0.14); color: #fff; border: 1px solid var(--line); padding: 9px 14px; font-weight: 800; font-size: 12px; text-transform: uppercase; cursor: pointer; }
-    .checkout-bar-btn { background: var(--pink); color: #fff; border: 1px solid var(--pink); box-shadow: 0 0 12px var(--pink-glow); padding: 9px 14px; font-weight: 900; font-size: 12px; text-transform: uppercase; cursor: pointer; }
+    .toggle-cart-btn {
+      background: var(--pink); color: #fff; border: 1px solid var(--pink);
+      box-shadow: 0 0 12px var(--pink-glow); padding: 9px 16px; font-weight: 900;
+      font-size: 12px; text-transform: uppercase; cursor: pointer;
+    }
 
     .modal-backdrop { position: fixed; inset: 0; background: rgba(5, 4, 8, 0.8); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 40; }
     .modal-card { width: 100%; max-width: 480px; background: linear-gradient(180deg, #1b1327 0%, #100c17 100%); border: 1px solid var(--pink); padding: 18px; max-height: 88vh; overflow-y: auto; }
@@ -596,6 +599,7 @@
       <button type="button" class="mini-btn" onclick="toggleCartDrawer()">Свернуть</button>
     </div>
     <div id="cart-items-list">Корзина пуста</div>
+    <button type="button" class="primary-btn" style="margin-top: 12px;" onclick="openConfirmModal()">Оформить заказ</button>
   </div>
 
   <div id="cart-bar" class="cart-bar hidden">
@@ -607,8 +611,7 @@
       <div class="cart-sub" id="cart-count">Корзина пуста</div>
     </div>
     <div style="display: flex; gap: 8px;">
-      <button type="button" class="toggle-cart-btn" onclick="toggleCartDrawer()">Состав</button>
-      <button type="button" class="checkout-bar-btn" onclick="openConfirmModal()">Оформить</button>
+      <button type="button" class="toggle-cart-btn" onclick="toggleCartDrawer()">Корзина</button>
     </div>
   </div>
 
@@ -632,6 +635,8 @@
     <div class="modal-card" onclick="event.stopPropagation()">
       <h3 class="modal-title">Оформление заказа</h3>
       <div class="confirm-box" id="confirm-items-summary"></div>
+      <label for="modal-customer-name">Имя</label>
+      <input type="text" id="modal-customer-name" placeholder="Ваше имя" />
       <label>Способ получения</label>
       <div class="modal-delivery-pills">
         <button type="button" class="modal-delivery-btn" id="modal-deliv-pickup" onclick="selectModalDelivery('Встреча / Самовывоз')">Встреча / Самовывоз · 0 €</button>
@@ -675,7 +680,7 @@
 
     const ORDERS_CHAT_ID = -5590301681;
     const SUPPORT_CHAT_ID = -5484289544;
-    const STOCK_API_URL = "https://script.google.com/macros/s/AKfycbzGJ6RdG3g6j3jAlaiZt5SKI7rrwA1vPdKbR0gIcphpm_1JV6uqKjs-2Ktw76xPloGt/exec";
+    const STOCK_API_URL = "https://script.google.com/macros/s/AKfycbyFvM4CAqZcZa6tbZjBAQnD0nA7Fz2a4wf8zgEpXkXZhKpDyFu9ZxpA_zLD7FDCL3pE/exec";
     const DELIVERY_FEE = 5.0;
     const BRAND_LOGO_SRC = "./logo.png";
     const HERO_PANDA_SRC = "./panda-hero.png";
@@ -773,6 +778,7 @@
     }
 
     const savedProfile = JSON.parse(localStorage.getItem("tma_profile") || "null") || {};
+    const savedStockOverrides = JSON.parse(localStorage.getItem("tma_stock_overrides") || "null") || {};
     const initialTgNick = tg?.initDataUnsafe?.user?.username ? `@${tg.initDataUnsafe.user.username}` : "";
 
     function getClientUserId() {
@@ -812,6 +818,21 @@
     let pendingAddAction = null;
     let modalDeliveryChoice = "Встреча / Самовывоз";
     let modalItemsSum = 0;
+
+    function persistStockOverrides() {
+      const map = {};
+      PRODUCTS.forEach((p) => { map[p.id] = Math.max(0, Number(p.stock) || 0); });
+      localStorage.setItem("tma_stock_overrides", JSON.stringify(map));
+    }
+
+    function applySavedLocalStock() {
+      if (!savedStockOverrides || typeof savedStockOverrides !== "object") return;
+      PRODUCTS.forEach((p) => {
+        if (Object.prototype.hasOwnProperty.call(savedStockOverrides, p.id)) {
+          p.stock = Math.max(0, Number(savedStockOverrides[p.id]) || 0);
+        }
+      });
+    }
 
     async function postToBackend(payloadObj) {
       try {
@@ -876,8 +897,15 @@
     function applyStockMap(stockMap) {
       if (!stockMap || typeof stockMap !== "object") return;
       PRODUCTS.forEach((p) => {
-        if (Object.prototype.hasOwnProperty.call(stockMap, p.id)) p.stock = Math.max(0, Number(stockMap[p.id]) || 0);
+        if (Object.prototype.hasOwnProperty.call(stockMap, p.id)) {
+          const remoteVal = Math.max(0, Number(stockMap[p.id]) || 0);
+          const localVal = Object.prototype.hasOwnProperty.call(savedStockOverrides, p.id)
+            ? Math.max(0, Number(savedStockOverrides[p.id]) || 0)
+            : remoteVal;
+          p.stock = Math.min(remoteVal, localVal);
+        }
       });
+      persistStockOverrides();
       renderCatalog(); renderFavorites(); renderCart();
     }
 
@@ -1115,7 +1143,13 @@
         }
       }
       const cartBar = document.getElementById("cart-bar");
-      if (totalQty <= 0) { cartBar.classList.add("hidden"); document.body.classList.remove("has-cart-bar"); syncTelegramMainButton(0, 0); return; }
+      if (totalQty <= 0) {
+        cartBar.classList.add("hidden");
+        document.getElementById("cart-drawer")?.classList.add("hidden");
+        document.body.classList.remove("has-cart-bar");
+        syncTelegramMainButton(0, 0);
+        return;
+      }
       cartBar.classList.remove("hidden"); document.body.classList.add("has-cart-bar");
       const fee = state.profile.delivery === "Доставка" ? DELIVERY_FEE : 0;
       const grandTotal = itemsSum + fee;
@@ -1157,12 +1191,14 @@
       pendingOrder = { id: Math.floor(1000 + Math.random() * 9000), items, orderLines, rawItems, itemsSum: sum, qtyTotal };
       const defaultDelivery = state.profile.delivery || "Встреча / Самовывоз";
       const defaultFee = defaultDelivery === "Доставка" ? DELIVERY_FEE : 0;
+      const tgUser = tg?.initDataUnsafe?.user;
       document.getElementById("confirm-items-summary").innerHTML = `
         <div style="margin-bottom: 8px; font-weight: 800; color: #fff;">Товары (${qtyTotal} шт.):</div>
         ${items.map((l) => `<div>• ${escapeHtml(l)}</div>`).join("")}
         <div style="margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.1); display: flex; justify-content: space-between;"><span>Сумма товаров:</span><strong>${formatEur(sum)}</strong></div>
         <div style="display: flex; justify-content: space-between; margin-top: 4px;"><span>Получение (${escapeHtml(defaultDelivery)}):</span><strong id="modal-delivery-fee-label">${formatEur(defaultFee)}</strong></div>
       `;
+      document.getElementById("modal-customer-name").value = state.profile.name || tgUser?.first_name || "";
       document.getElementById("modal-tg-nick").value = state.profile.tgNick || "";
       document.getElementById("modal-address").value = state.profile.address || "";
       document.getElementById("modal-comment").value = state.profile.comment || "";
@@ -1249,11 +1285,12 @@
       const tgUser = tg?.initDataUnsafe?.user;
       const deliveryFee = modalDeliveryChoice === "Доставка" ? DELIVERY_FEE : 0;
       const grandTotalNum = pendingOrder.itemsSum + deliveryFee;
+      const enteredName = document.getElementById("modal-customer-name").value.trim();
 
       const order = {
         id: pendingOrder.id,
         date: new Date().toLocaleString("ru-RU"),
-        customerName: state.profile.name || tgUser?.first_name || "Не указано",
+        customerName: enteredName || state.profile.name || tgUser?.first_name || "Не указано",
         city: state.profile.city || "Не указан",
         tgNick: document.getElementById("modal-tg-nick").value.trim(),
         address: document.getElementById("modal-address").value.trim(),
@@ -1279,6 +1316,7 @@
         const p = PRODUCTS.find((x) => x.id === it.id);
         if (p) p.stock = Math.max(0, p.stock - it.qty);
       });
+      persistStockOverrides();
 
       state.orders.unshift(order);
       localStorage.setItem("tma_orders", JSON.stringify(state.orders));
@@ -1346,7 +1384,8 @@
       };
       localStorage.setItem("tma_profile", JSON.stringify(state.profile));
       applyProfileUI();
-      showNotice("Профиль сохранён.");
+      closeSectionModal("profile");
+      showNotice("Данные сохранены");
     }
 
     function applyProfileUI() {
@@ -1362,6 +1401,7 @@
     }
 
     if (tg && tg.MainButton) tg.MainButton.onClick(openConfirmModal);
+    applySavedLocalStock();
     updateFavoritesCounters();
     renderBrandAssets();
     applyProfileUI();
