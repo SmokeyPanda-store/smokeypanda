@@ -526,7 +526,7 @@
       <div class="profile-grid">
         <div>
           <label for="inp-name">Имя</label>
-          <input type="text" id="inp-name" placeholder="Например, Карим" />
+          <input type="text" id="inp-name" placeholder="Например, Ника" />
         </div>
         <div>
           <label for="inp-city">Город</label>
@@ -564,7 +564,7 @@
       <div class="confirm-box">
         <div style="font-weight: 800; color: #fff; margin-bottom: 6px;">Связь в Telegram · SmokeyPanda</div>
         <div style="color: #e6d7ef; line-height: 1.45;">
-          Перейдите в Telegram, чтобы написать в сообщения каналу / в личку SmokeyPanda и быстро решить любой вопрос по заказу или наличию.
+          Перейдите в Telegram, чтобы написать в сообщения каналу SmokeyPanda и решить любой вопрос по заказу или наличию.
         </div>
       </div>
       <div class="modal-actions">
@@ -675,7 +675,7 @@
 
     const ORDERS_CHAT_ID = -5590301681;
     const SUPPORT_CHAT_ID = -5484289544;
-    const STOCK_API_URL = "https://script.google.com/macros/s/AKfycbwMxFpPy5uw-04LM6rjzyuu3KeErWZxtnp1IWhG_IcRXzX1CJ9lspbinmXUsYEo4zLr/exec";
+    const STOCK_API_URL = "https://script.google.com/macros/s/AKfycbyhDuWVUSWY7O2mA20GDZOr45lVp-kJ4L8fRcaqEw8u4-7h-gNgn0lphAqOKXe7C8Tx8w/exec";
     const DELIVERY_FEE = 5.0;
     const BRAND_LOGO_SRC = "./logo.png";
     const HERO_PANDA_SRC = "./panda-hero.png";
@@ -708,6 +708,10 @@
         .replace(/</g, "&lt;")
         .replace(/>/g, "&gt;")
         .replace(/"/g, "&quot;");
+    }
+
+    function escapeMarkdown(str) {
+      return String(str ?? "").replace(/([_*`\[])/g, "\\$1");
     }
 
     function formatEur(val) {
@@ -1179,11 +1183,36 @@
       renderCart();
     }
 
+    function buildOrderNotificationText(order, tgUsername) {
+      const rawNick = String(order.tgNick || tgUsername || "").trim();
+      const nickFormatted = rawNick
+        ? (rawNick.startsWith("@") ? rawNick : "@" + rawNick)
+        : "Не указан";
+      const lines = Array.isArray(order.orderLines) && order.orderLines.length
+        ? order.orderLines.map((x) => `- ${escapeMarkdown(x)}`).join("\n")
+        : "- Не указан";
+
+      return [
+        `🧾 **НОВЫЙ ЗАКАЗ #${escapeMarkdown(order.id)}**`,
+        "",
+        `👨‍🦱 **Имя:** ${escapeMarkdown(order.customerName || "Не указано")}`,
+        `🌇 **Город:** ${escapeMarkdown(order.city || "Не указан")}`,
+        `👾 **Ник:** ${escapeMarkdown(nickFormatted)}`,
+        `🚚 **Получение:** ${escapeMarkdown(order.delivery || "Встреча / Самовывоз")}`,
+        "",
+        `⚛️ **Состав заказа:**`,
+        lines,
+        "",
+        `💶 **Итого: ${escapeMarkdown(order.total)}**`
+      ].join("\n");
+    }
+
     async function sendOrderToServer(order) {
       const tgUser = tg?.initDataUnsafe?.user || {};
       const clientUserId = getClientUserId();
       const numericTgId = tgUser.id ? Number(tgUser.id) : null;
       const tgUsername = tgUser.username ? `@${tgUser.username}` : (order.tgNick || "");
+      const formattedMessage = buildOrderNotificationText(order, tgUsername);
 
       const resp = await postToBackend({
         action: "new_order",
@@ -1192,6 +1221,7 @@
         clientUserId,
         telegramUserId: numericTgId,
         telegramUsername: tgUsername,
+        formattedMessage,
         order: { ...order, telegramUserId: numericTgId, telegramUsername: tgUsername }
       });
 
