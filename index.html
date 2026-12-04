@@ -675,7 +675,7 @@
 
     const ORDERS_CHAT_ID = -5590301681;
     const SUPPORT_CHAT_ID = -5484289544;
-    const STOCK_API_URL = "https://script.google.com/macros/s/AKfycbyhDuWVUSWY7O2mA20GDZOr45lVp-kJ4L8fRcaqEw8u4-7h-gNgn0lphAqOKXe7C8Tx8w/exec";
+    const STOCK_API_URL = "https://script.google.com/macros/s/AKfycbzGJ6RdG3g6j3jAlaiZt5SKI7rrwA1vPdKbR0gIcphpm_1JV6uqKjs-2Ktw76xPloGt/exec";
     const DELIVERY_FEE = 5.0;
     const BRAND_LOGO_SRC = "./logo.png";
     const HERO_PANDA_SRC = "./panda-hero.png";
@@ -718,7 +718,7 @@
       return Number(val || 0).toFixed(2).replace(".", ",") + " €";
     }
 
-    function fetchWithTimeout(url, options = {}, timeoutMs = 10000) {
+    function fetchWithTimeout(url, options = {}, timeoutMs = 12000) {
       const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
       const timer = setTimeout(() => { if (controller) controller.abort(); }, timeoutMs);
       const merged = controller ? { ...options, signal: controller.signal } : options;
@@ -832,7 +832,7 @@
         }
         return { ok: true, data: data || { ok: true } };
       } catch (err) {
-        return { ok: false, error: err?.message || "Ошибка сети или доступа к URL" };
+        return { ok: false, error: err?.message || "Load failed" };
       }
     }
 
@@ -1272,7 +1272,7 @@
 
       const resp = await sendOrderToServer(order);
       order.sentStatus = resp.ok ? "sent" : "error";
-      order.lastError = resp.ok ? "" : (resp.error || "Ошибка связи с сервером");
+      order.lastError = resp.ok ? "" : (resp.error || "Load failed");
       order.dmSent = Boolean(resp.data?.dmSent);
 
       order.rawItems.forEach((it) => {
