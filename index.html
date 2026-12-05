@@ -444,7 +444,7 @@
         <span class="search-icon" aria-hidden="true">
           <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
         </span>
-        <input type="text" id="search-input" placeholder="Искать по вкусу" aria-label="Искать по вкусу" oninput="onSearchInput()" />
+        <input type="text" id="search-input" placeholder="Искать по вкусу" aria-label="Искать по вкусу" enterkeyhint="search" oninput="onSearchInput()" onkeydown="onSearchKeyDown(event)" />
         <button type="button" class="clear-search hidden" id="clear-search-btn" onclick="clearSearch()" aria-label="Очистить поиск">✕</button>
       </div>
     </div>
@@ -881,7 +881,6 @@
           p.stock = Math.max(0, Number(stockMap[p.id]) || 0);
         }
       });
-      localStorage.removeItem("tma_stock_overrides");
       renderCatalog(); renderFavorites(); renderCart();
     }
 
@@ -1001,6 +1000,27 @@
     function setCategory(cat) { activeCategory = cat; document.querySelectorAll(".chip-btn").forEach((b) => b.classList.toggle("active", b.dataset.cat === cat)); renderCatalog(); }
     function onSearchInput() { const val = document.getElementById("search-input")?.value || ""; document.getElementById("clear-search-btn")?.classList.toggle("hidden", val.length === 0); renderCatalog(); }
     function clearSearch() { const inp = document.getElementById("search-input"); if (inp) inp.value = ""; document.getElementById("clear-search-btn")?.classList.add("hidden"); renderCatalog(); }
+
+    function closeSearchKeyboard() {
+      const inp = document.getElementById("search-input");
+      if (inp && document.activeElement === inp) {
+        inp.blur();
+      }
+    }
+
+    function onSearchKeyDown(event) {
+      if (event.key === "Enter" || event.keyCode === 13) {
+        event.preventDefault();
+        closeSearchKeyboard();
+      }
+    }
+
+    document.addEventListener("click", (event) => {
+      const inp = document.getElementById("search-input");
+      if (!inp || document.activeElement !== inp) return;
+      if (event.target.closest("#search-wrapper")) return;
+      inp.blur();
+    });
 
     function toggleCardFlip(id, e) {
       if (e) e.stopPropagation();
@@ -1237,7 +1257,15 @@
         order: { ...order, telegramUserId: numericTgId, telegramUsername: tgUsername }
       });
 
-      if (resp.ok && resp.data?.stock) applyStockMap(resp.data.stock);
+      if (resp.ok && resp.data?.stock) {
+        applyStockMap(resp.data.stock);
+      } else if (resp.ok) {
+        order.rawItems.forEach((it) => {
+          const p = PRODUCTS.find((x) => x.id === it.id);
+          if (p) p.stock = Math.max(0, p.stock - it.qty);
+        });
+        renderCatalog(); renderFavorites(); renderCart();
+      }
       return resp;
     }
 
@@ -1287,11 +1315,6 @@
       order.sentStatus = resp.ok ? "sent" : "error";
       order.lastError = resp.ok ? "" : (resp.error || "Load failed");
       order.dmSent = Boolean(resp.data?.dmSent);
-
-      order.rawItems.forEach((it) => {
-        const p = PRODUCTS.find((x) => x.id === it.id);
-        if (p) p.stock = Math.max(0, p.stock - it.qty);
-      });
 
       state.orders.unshift(order);
       localStorage.setItem("tma_orders", JSON.stringify(state.orders));
