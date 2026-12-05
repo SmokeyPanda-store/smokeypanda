@@ -778,7 +778,6 @@
     }
 
     const savedProfile = JSON.parse(localStorage.getItem("tma_profile") || "null") || {};
-    const savedStockOverrides = JSON.parse(localStorage.getItem("tma_stock_overrides") || "null") || {};
     const initialTgNick = tg?.initDataUnsafe?.user?.username ? `@${tg.initDataUnsafe.user.username}` : "";
 
     function getClientUserId() {
@@ -819,21 +818,6 @@
     let modalDeliveryChoice = "Встреча / Самовывоз";
     let modalItemsSum = 0;
 
-    function persistStockOverrides() {
-      const map = {};
-      PRODUCTS.forEach((p) => { map[p.id] = Math.max(0, Number(p.stock) || 0); });
-      localStorage.setItem("tma_stock_overrides", JSON.stringify(map));
-    }
-
-    function applySavedLocalStock() {
-      if (!savedStockOverrides || typeof savedStockOverrides !== "object") return;
-      PRODUCTS.forEach((p) => {
-        if (Object.prototype.hasOwnProperty.call(savedStockOverrides, p.id)) {
-          p.stock = Math.max(0, Number(savedStockOverrides[p.id]) || 0);
-        }
-      });
-    }
-
     async function postToBackend(payloadObj) {
       try {
         const res = await fetchWithTimeout(STOCK_API_URL, {
@@ -845,12 +829,8 @@
         let data = null;
         try { data = JSON.parse(raw); } catch (_) {}
 
-        if (!res.ok) {
-          return { ok: false, error: (data && data.error) || `HTTP ${res.status}` };
-        }
-        if (data && data.ok === false) {
-          return { ok: false, error: data.error || "Ошибка на стороне скрипта" };
-        }
+        if (!res.ok) return { ok: false, error: (data && data.error) || `HTTP ${res.status}` };
+        if (data && data.ok === false) return { ok: false, error: data.error || "Ошибка скрипта" };
         return { ok: true, data: data || { ok: true } };
       } catch (err) {
         return { ok: false, error: err?.message || "Load failed" };
@@ -898,20 +878,16 @@
       if (!stockMap || typeof stockMap !== "object") return;
       PRODUCTS.forEach((p) => {
         if (Object.prototype.hasOwnProperty.call(stockMap, p.id)) {
-          const remoteVal = Math.max(0, Number(stockMap[p.id]) || 0);
-          const localVal = Object.prototype.hasOwnProperty.call(savedStockOverrides, p.id)
-            ? Math.max(0, Number(savedStockOverrides[p.id]) || 0)
-            : remoteVal;
-          p.stock = Math.min(remoteVal, localVal);
+          p.stock = Math.max(0, Number(stockMap[p.id]) || 0);
         }
       });
-      persistStockOverrides();
+      localStorage.removeItem("tma_stock_overrides");
       renderCatalog(); renderFavorites(); renderCart();
     }
 
     async function fetchRemoteReviewsAndStock() {
       try {
-        const res = await fetchWithTimeout(`${STOCK_API_URL}?action=all`, { method: "GET" }, 6000);
+        const res = await fetchWithTimeout(`${STOCK_API_URL}?action=all&t=${Date.now()}`, { method: "GET" }, 8000);
         const data = await res.json();
         if (data?.ok) {
           if (data.stock) applyStockMap(data.stock);
@@ -1229,17 +1205,17 @@
         : "- Не указан";
 
       return [
-        `🧾 **НОВЫЙ ЗАКАЗ #${escapeMarkdown(order.id)}**`,
+        `🧾 *НОВЫЙ ЗАКАЗ #${escapeMarkdown(order.id)}*`,
         "",
-        `👨‍🦱 **Имя:** ${escapeMarkdown(order.customerName || "Не указано")}`,
-        `🌇 **Город:** ${escapeMarkdown(order.city || "Не указан")}`,
-        `👾 **Ник:** ${escapeMarkdown(nickFormatted)}`,
-        `🚚 **Получение:** ${escapeMarkdown(order.delivery || "Встреча / Самовывоз")}`,
+        `👨‍🦱 *Имя:* ${escapeMarkdown(order.customerName || "Не указано")}`,
+        `🌇 *Город:* ${escapeMarkdown(order.city || "Не указан")}`,
+        `👾 *Ник:* ${escapeMarkdown(nickFormatted)}`,
+        `🚚 *Получение:* ${escapeMarkdown(order.delivery || "Встреча / Самовывоз")}`,
         "",
-        `⚛️ **Состав заказа:**`,
+        `⚛️ *Состав заказа:*`,
         lines,
         "",
-        `💶 **Итого: ${escapeMarkdown(order.total)}**`
+        `💶 *Итого: ${escapeMarkdown(order.total)}*`
       ].join("\n");
     }
 
@@ -1316,7 +1292,6 @@
         const p = PRODUCTS.find((x) => x.id === it.id);
         if (p) p.stock = Math.max(0, p.stock - it.qty);
       });
-      persistStockOverrides();
 
       state.orders.unshift(order);
       localStorage.setItem("tma_orders", JSON.stringify(state.orders));
@@ -1401,7 +1376,7 @@
     }
 
     if (tg && tg.MainButton) tg.MainButton.onClick(openConfirmModal);
-    applySavedLocalStock();
+    localStorage.removeItem("tma_stock_overrides");
     updateFavoritesCounters();
     renderBrandAssets();
     applyProfileUI();
